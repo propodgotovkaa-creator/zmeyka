@@ -9,7 +9,7 @@ const lists=[
 ].map((s,i)=>s.split(' ').map((word,n)=>({word,src:'toys/'+(i*10+n)+'.webp'})));
 const icons=[1,11,24,30];
 const layer=document.createElement('canvas'),pen=layer.getContext('2d');
-const modal=document.querySelector('dialog'),board=$('board'),ctx=board.getContext('2d');
+const modal=$('popup'),board=$('board'),ctx=board.getContext('2d');
 const arrows=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'];
 const speeds=[4.4,5.9,7.6],pace=['Медленно','Обычно','Быстро'];
 const keys=new Set(),gap=.83;
@@ -287,7 +287,7 @@ $('speed').textContent=pace[speed];
 $('speed').onclick=()=>{speed=(speed+1)%3;$('speed').textContent=pace[speed]};
 modal.oncancel=e=>{e.preventDefault();if(mode==='pause')$('next').click();else if(mode!=='word')home()};
 window.addEventListener('keydown',e=>{
- if((mode!=='ready'&&mode!=='run')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if($('screenInfo').open||(mode!=='ready'&&mode!=='run')||e.metaKey||e.ctrlKey||e.altKey)return;
  if(arrows.includes(e.key)){e.preventDefault();keys.add(e.key);aim=null;run()}
  if(e.key==='Escape'||e.code==='Space'){e.preventDefault();if(!e.repeat)pause()}
 });
@@ -313,11 +313,44 @@ tray.onpointercancel=()=>{aim=null;finger=null};
 tray.onpointerleave=e=>{if(e.pointerType!=='touch'&&finger===null)aim=null};
 window.addEventListener('blur',()=>{if(mode==='run')pause()});
 document.onvisibilitychange=()=>{if(document.hidden&&mode==='run')pause()};
-$('full').hidden=!document.fullscreenEnabled;
+const screenRoot=document.documentElement;
+function fullscreenActive(){
+ return !!(document.fullscreenElement||document.webkitFullscreenElement||document.webkitIsFullScreen)
+}
+function syncScreen(){
+ const active=fullscreenActive(),label=active?'Свернуть':'На весь экран';
+ $('full').setAttribute('aria-pressed',String(active));
+ $('full').ariaLabel=$('full').title=label;
+ $('full').querySelector('span').textContent=label;
+ $('full').querySelector('path').setAttribute('d',active?
+   'M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5':
+   'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5');
+ if($('screenInfo').open)$('screenInfo').close()
+}
+function screenUnavailable(){
+ const framed=window.self!==window.top;
+ if(mode==='run')pause();
+ $('screenAdvice').textContent=framed?
+  'Здесь браузер не разрешил развернуть игру. Открой её в отдельной вкладке и нажми «На весь экран».':
+  'Браузер не разрешил развернуть игру. Попробуй включить полный экран через меню браузера.';
+ $('openAlone').hidden=!framed;
+ if(framed)$('openAlone').href=location.href;
+ if(!$('screenInfo').open)$('screenInfo').showModal()
+}
+$('closeInfo').onclick=()=>$('screenInfo').close();
 $('full').onclick=async()=>{
- try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
- catch{$('full').hidden=true}
+ const active=fullscreenActive();
+ const toggle=active?(document.exitFullscreen||document.webkitExitFullscreen):
+   (screenRoot.requestFullscreen||screenRoot.webkitRequestFullscreen);
+ if(!toggle){screenUnavailable();return}
+ try{
+  await toggle.call(active?document:screenRoot);
+  syncScreen()
+ }catch{screenUnavailable()}
 };
-document.onfullscreenchange=()=>{$('full').ariaLabel=$('full').title=document.fullscreenElement?'Свернуть':'На весь экран'};
+document.addEventListener('fullscreenchange',syncScreen);
+document.addEventListener('webkitfullscreenchange',syncScreen);
+document.addEventListener('webkitfullscreenerror',screenUnavailable);
+syncScreen();
 new ResizeObserver(()=>{if(!$('game').hidden&&$('available').clientWidth)fit()}).observe($('available'));
 window.addEventListener('hashchange',()=>location.reload());

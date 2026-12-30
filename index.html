@@ -12,6 +12,7 @@
 <body>
 <main>
 <section id="menu" class="tray">
+ <img id="brand" src="toys/logoland.png" alt="ЛогоЛенд" draggable="false">
  <div class="intro">
   <div class="heading"><h1>Змейка</h1></div>
   <div class="hero"><canvas id="mascot" width="1512" height="600" role="img" aria-label="Деревянная змейка"></canvas><img src="toys/0.webp" alt=""></div>
@@ -22,7 +23,9 @@
 </section>
 <section id="game" hidden>
  <header>
+  <div class="leftTools"><img class="gameBrand" src="toys/logoland.png" alt="ЛогоЛенд" draggable="false">
   <button id="home" class="round" aria-label="В меню" title="В меню"><svg viewBox="0 0 24 24"><path d="M2 11 12 3l10 8M5 9v11h5v-7h4v7h5V9"/></svg></button>
+  </div>
   <span id="mode"></span>
   <span id="score"><b>★</b> <output id="total"></output></span>
   <button id="speed" aria-label="Скорость"></button>
@@ -36,9 +39,15 @@
 </section>
 <div class="tools">
  <button id="help" class="round" title="Как играть" aria-label="Как играть">?</button>
- <button id="full" class="round" title="На весь экран" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button>
+ <button id="full" class="round" aria-pressed="false" title="На весь экран" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span>На весь экран</span></button>
 </div>
-<dialog aria-labelledby="title">
+<dialog id="screenInfo" aria-labelledby="screenTitle">
+ <h2 id="screenTitle">Полный экран недоступен</h2>
+ <p id="screenAdvice"></p>
+ <a id="openAlone" class="link" target="_blank" rel="noopener" hidden>Открыть игру в новой вкладке</a>
+ <button id="closeInfo" class="primary">Понятно</button>
+</dialog>
+<dialog id="popup" aria-labelledby="title">
  <h2 id="title"></h2>
  <img id="picture" alt="">
  <div id="message"></div>
