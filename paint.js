@@ -28,17 +28,8 @@ const paint=(()=>{
  const silhouette=new Path2D('M24 76 Q24 21 152 19 L272 19 Q325 13 505 17 L623 17 Q712 17 745 46 Q774 70 774 125 L774 448 Q790 450 791 463 L1074 466 Q1138 468 1140 438 L1141 358 Q1144 249 1304 252 C1361 193 1495 215 1495 309 C1495 392 1375 422 1304 365 Q1262 358 1262 400 L1262 474 Q1262 580 1154 580 L757 580 Q652 577 652 488 L652 159 Q652 130 621 130 L419 127 L169 125 Q24 128 24 76Z');
  const profile=new Path2D('M1291 309 C1291 252 1329 218 1381 218 C1449 218 1496 254 1496 307 C1496 356 1449 394 1387 394 C1324 394 1291 355 1291 309Z');
  const tip=new Path2D('M24 76 Q24 19 166 19 L169 125 Q24 128 24 76Z');
- // Keep original illumination for each of the four different corner pieces.
- const corners={
-  '03':[653,447,142,132,'M653 447H775 Q775 465 795 465V579H758Q653 579 653 487Z'],
-  '23':[1122,441,140,139,'M1122 465Q1141 464 1141 441H1262V478Q1262 580 1154 580H1122Z'],
-  '12':[629,18,145,125,'M629 18Q774 17 774 116V143H651Q651 132 629 130Z'],
-  '01':[1141,253,145,120,'M1141 373V360Q1142 253 1286 253V365Q1265 364 1262 373Z']
- };
- for(const v of Object.values(corners))v[4]=new Path2D(v[4]);
  const planks=[[166,20,119,104],[284,19,122,106],[406,18,107,108],[511,19,119,108],
   [810,465,148,113],[958,467,119,111],[1076,469,118,109]];
- const upright=[[653,139,120,101],[653,238,120,99],[653,310,120,104],[1142,359,118,101]];
  function piece(c,box,x,y,w,h){
   const [sx,sy,sw,sh,shape]=box;
   c.save();
@@ -47,9 +38,8 @@ const paint=(()=>{
   c.drawImage(atlas,sx/3,sy/3,sw/3,sh/3,sx,sy,sw,sh);
   c.restore();
  }
- function face(c,x,y,u,dir){
-  c.save();c.translate(x,y);c.scale(dir===2?-u:u,u);
-  c.rotate(dir===1?.23:dir===3?-.23:0);
+ function face(c,x,y,u,right,tilt){
+  c.save();c.translate(x,y);c.rotate(tilt);c.scale(right?u:-u,u);
   shadow(c,u/150);
   // Shadow underneath the wooden head, including where it overlaps the neck.
   dot(c,-.035,.018,.59,'#753c1f',.52);
@@ -57,43 +47,34 @@ const paint=(()=>{
   piece(c,[1289,216,209,180,profile],-.715,-.607,1.43,1.214);
   c.restore()
  }
- function segment(c,x,y,u,a,b,n){
-  c.save();c.translate(x,y);c.scale(u,u);
-  const key=''+Math.min(a,b)+Math.max(a,b);
-  if(a===b){
-   c.rotate(a*pi/2);
-   piece(c,[22,17,148,111,tip],-.46,-.415,1,.83)
-  }else if(key==='02'){
-   piece(c,planks[(n*3+1)%planks.length],-.512,-.408,1.024,.816);
-   c.fillStyle='#5c260b4f';c.fillRect(-.501,-.4,.022,.8);
-  }else if(key==='13'){
-   piece(c,upright[n%upright.length],-.408,-.513,.816,1.026);
-   c.fillStyle='#5c260b54';c.fillRect(-.406,-.502,.812,.022);
-  }else{
-   const east=key.includes('0'),south=key.includes('1');
-   piece(c,corners[key],east?-.405:-.524,south?-.405:-.524,.929,.929);
-  }
+ // Rounded ends overlap at pivots so the wooden pieces can turn freely.
+ function joint(c,p,q,i){
+  const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
+  if(d<.002)return;
+  c.save();c.translate(p.x,p.y);
+  let angle=Math.atan2(dy,dx);
+  if(Math.cos(angle)<0){c.translate(dx,dy);angle+=pi}
+  c.rotate(angle);
+  c.beginPath();c.roundRect(-.365,-.389,d+.73,.778,.363);c.clip();
+  const panel=planks[(3*i+1)%planks.length];
+  piece(c,panel,-.39,-.407,d+.78,.814);
+  c.fillStyle='#53260825';c.fillRect(-.36,-.39,.055,.78);
   c.restore()
  }
- function trail(c,points,u,dir,cols,rows){
+ function trail(c,points,u,right,tilt){
   if(!atlas.naturalWidth)return;
-  const direction=(p,q)=>{
-   const dx=q.x-p.x,dy=q.y-p.y;
-   if(dx)return (dx>0)===(Math.abs(dx)<cols/2)?0:2;
-   return (dy>0)===(Math.abs(dy)<rows/2)?1:3;
-  };
-  for(let i=points.length-1;i>0;i--){
-   const p=points[i],a=direction(p,points[i-1]);
-   if(i===points.length-1){
-    c.save();c.translate(p.x*u,p.y*u);c.rotate(a*pi/2);c.scale(u,u);
-    piece(c,[23,17,146,110,tip],-.473,-.416,1,.832);
-    c.restore();
-   }else segment(c,p.x*u,p.y*u,u,a,direction(p,points[i+1]),i)
+  const last=points.length-1;
+  c.save();c.scale(u,u);
+  for(let i=last;i>=1;i--){
+   const p=points[i],q=points[i-1];
+   if(i===last){
+    c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(q.y-p.y,q.x-p.x));
+    piece(c,[23,17,146,110,tip],-.46,-.397,1.39,.794);
+    c.restore()
+   }else joint(c,p,q,i)
   }
-  // Inset only the artwork. The collision cell and wrap remain unchanged.
-  const hx=Math.max(.245,Math.min(cols-1.245,points[0].x));
-  const hy=Math.max(.165,Math.min(rows-1.165,points[0].y));
-  face(c,hx*u,hy*u,u,dir)
+  c.restore();
+  face(c,points[0].x*u,points[0].y*u,u,right,tilt)
  }
  function hero(){
   if(!atlas.naturalWidth)return;
