@@ -54,13 +54,25 @@ strong{font-weight:900;color:#ffdf5d}
 #target .card{animation:bob 2.5s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-3%) scale(1.04)}}
 .custom{width:100%;height:100%;object-fit:contain;display:block}
-.bomb{width:calc(var(--u)*1.26);background:url(assets/game-bomb.svg) center/contain;translate:2% -4%}
-.boom{width:calc(var(--u)*2);background:url(assets/bomb-explosion.svg) center/contain;animation:burst .42s ease-out}
-@keyframes burst{from{scale:.5;opacity:.4}to{scale:1.15}}
-#snake{position:absolute;inset:0;filter:drop-shadow(0 .4vmin .3vmin #4c157b66)}
-.part{width:calc(var(--u)*var(--scale));border-radius:50%;background:radial-gradient(ellipse 14% 9% at 42% 24%,#fff9,transparent),radial-gradient(circle at 39% 31%,#edb7ff,#b658f5 45%,#7326c9 74%,#feb7de 78%,#ffc076 88%);box-shadow:inset 0 0 0 1px #7b3dd250}
-.part:nth-child(odd){filter:hue-rotate(-12deg)}
-.part.head{width:var(--u);box-shadow:none;background:url(art/head.webp) center/contain;filter:none;transform:translate(-50%,-50%) rotate(var(--tilt)) scaleX(var(--face))}
+.bomb{width:calc(var(--u)*1.26);background:url(assets/game-bomb.svg) center/contain;translate:2% -4%;will-change:opacity,scale}
+.bomb:after{content:"";position:absolute;top:14%;left:77%;width:22%;height:22%;border-radius:50%;background:radial-gradient(white 8%,#ffff6e 22%,#ff9f1366 50%,transparent 71%);transform:translate(-50%,-50%);animation:fuse .32s alternate infinite}
+@keyframes fuse{to{transform:translate(-50%,-50%) scale(1.65)}}
+.bomb.safe{opacity:.5;scale:.94}
+.bomb.warn{animation:warning .25s infinite alternate ease-in}
+@keyframes warning{to{filter:drop-shadow(0 0 .7vmin #ff3121) brightness(1.24);scale:1.09}}
+#obstacles{position:absolute;inset:0;z-index:2}
+.boom{width:calc(var(--u)*2.08)}
+.boom:before,.boom:after,.boom i{content:"";position:absolute;animation:blast .69s both ease-out}
+.boom:before{inset:0;background:url(assets/bomb-explosion.svg) center/contain no-repeat}
+.boom:after{inset:4%;border:calc(.046*var(--u)) solid #fff5bd;border-radius:50%;animation-name:ring}
+.boom i{left:48%;top:48%;width:6%;aspect-ratio:1;border-radius:50%;background:#fff8b0;box-shadow:0 0 0 2px #ff8a29,0 0 9px #ffad00;animation-name:spark}
+@keyframes blast{0%{transform:scale(.3)}25%{transform:scale(1.09) rotate(-9deg)}55%{opacity:1;transform:scale(.94)}100%{transform:scale(1.2) rotate(10deg);opacity:0}}
+@keyframes ring{from{transform:scale(.4)}to{transform:scale(1.35);opacity:0}}
+@keyframes spark{from{transform:rotate(var(--a)) translateX(50%) scale(.35)}55%{opacity:1}to{transform:rotate(var(--a)) translateX(var(--r)) scale(.42);opacity:0}}
+#game.frozen #obstacles * ,#game.frozen #obstacles *::after,#game.frozen #obstacles *::before{animation-play-state:paused}
+#snake{position:absolute;inset:0;filter:drop-shadow(0 .55vmin .38vmin #40106762)}
+#snake canvas{width:100%;height:100%;position:absolute;inset:0}
+#field .part.head{width:calc(var(--u)*1.49);aspect-ratio:1.5;background:url(art/scout.webp) center/contain no-repeat;filter:drop-shadow(-1px 2px 2px #4b0a6866)}
 #pointer{width:2.4vmin;border-radius:50%;border:2px solid white;background:#9961f675;box-shadow:0 0 2px 1px #8254ed}
 @media(max-aspect-ratio:1/1){
  #game{background:linear-gradient(#4537a5,#8378f7 13%)}

@@ -9,7 +9,7 @@ const decks=[
   'топор забор сыр мухомор повар помидор костёр комар самовар зефир'
 ].map((line,row)=>line.split(' ').map((word,col)=>({word,row,col})));
 const custom=readCustom();
-const preload=['art/head.webp','art/field.webp','assets/game-bomb.svg','assets/bomb-explosion.svg'].map(src=>{
+const preload=['art/scout.webp','art/head.webp','art/field.webp','assets/game-bomb.svg','assets/bomb-explosion.svg'].map(src=>{
   const img=new Image();
   img.src=src;
   return img;
@@ -107,13 +107,14 @@ function changeScreen(home){
   game.hidden=home;
   $('help').hidden=!home;
   $('pauseBtn').hidden=$('menuBtn').hidden=home;
-  if(home)state='menu';
+  if(home){state='menu';$('obstacles').replaceChildren()}
 }
 function measure(){
   width=field.clientWidth;
   height=field.clientHeight;
   unit=Math.min(width,height)/6.65;
   game.style.setProperty('--u',unit+'px');
+  artist.resize(width,height);
 }
 function start(){
   changeScreen(false);
@@ -124,61 +125,91 @@ function start(){
   resetSnake();
   round();
 }
+const artist=createSnakeArtist(snake);
+let phase=0,age=0,bursting=false;
+const safeTime=1,life=5,respawn=.7;
 function resetSnake(){
-  snake.replaceChildren();
+  phase=0;
   parts=[];
-  for(let i=0;i<8+Math.min(count,5);i++)grow(point(width*.46-i*.24*unit,height*.55));
+  const span=Math.min(unit*3.37,width*.41);
+  for(let i=0;i<15;i++){
+    grow(point(width*.54-span*i/14,height*.52+unit*.37*Math.sin(i*.52)));
+  }
   trail=parts.map(p=>point(p.x,p.y));
-  draw();
+  draw(1);
 }
-function grow(p){
-  const el=document.createElement('div');
-  el.className=parts.length?'part':'part head';
-  snake.prepend(el);
-  parts.push({...point(p.x,p.y),el});
+function grow(p){parts.push(point(p.x,p.y))}
+function draw(dt=.016){artist.paint(parts,unit,phase,dt)}
+function candidates(){
+  const grid=[];
+  for(let x=1.16;x<width/unit-1.05;x+=.37)
+    for(let y=1.16;y<height/unit-1.05;y+=.37)grid.push(point(x*unit,y*unit));
+  return shuffle(grid);
 }
-function draw(){
-  parts.forEach((p,i)=>{
-    if(i)p.el.style.setProperty('--scale',Math.min(.69,.22+.115*(parts.length-i)));
-    place(p.el,p);
-  });
-  const h=parts[0],dx=h.x-parts[1].x,dy=h.y-parts[1].y;
-  if(Math.abs(dx)>.02*unit)h.el.style.setProperty('--face',dx>0?-1:1);
-  h.el.style.setProperty('--tilt',clamp(dy/unit*78,-20,20)*(dx>=0?1:-1)+'deg');
-}
-// Свободные коридоры у стен и между бомбами шире головы змейки.
-function layout(){
-  const candidates=[];
-  for(let x=1.16;x<width/unit-1.05;x+=.42)
-    for(let y=1.16;y<height/unit-1.05;y+=.42)candidates.push(point(x*unit,y*unit));
-  const far=shuffle(candidates).sort((a,b)=>distance(b,parts[0])-distance(a,parts[0]));
-  const n=Math.max(1,Math.ceil(far.length*.4));
-  goal=shuffle(far.slice(0,n)).find(p=>parts.every(q=>distance(p,q)>1.4*unit))||far[0];
+function placeGoal(){
+  const grid=candidates().filter(p=>bombs.every(b=>distance(p,b)>1.78*unit));
+  const far=grid.filter(p=>parts.every(q=>distance(p,q)>1.45*unit))
+    .sort((a,b)=>distance(b,parts[0])-distance(a,parts[0]));
+  const options=far.length?far:grid.sort((a,b)=>distance(b,parts[0])-distance(a,parts[0]));
+  goal=options[Math.floor(Math.random()*Math.ceil(options.length*.42))];
   place(target,goal);
+}
+function spawnBombs(){
+  age=0;
+  bursting=false;
   bombs=[];
   $('obstacles').replaceChildren();
-  const limit=Math.min(4+Math.floor(count/3),Math.floor(width*height/(unit*unit*12)));
-  for(const p of shuffle(candidates)){
+  const limit=count>=8?7:count>=4?6:4;
+  // Свободное место у стен, у картинки и вокруг всего тела.
+  for(const p of candidates()){
     if(bombs.length>=limit)break;
-    if(Math.min(p.x,width-p.x,p.y,height-p.y)<1.61*unit ||
-      distance(p,goal)<1.77*unit || parts.some(q=>distance(p,q)<1.56*unit) ||
+    if(Math.min(p.x,width-p.x,p.y,height-p.y)<1.64*unit ||
+      distance(p,goal)<1.78*unit || parts.some(q=>distance(p,q)<1.6*unit) ||
       bombs.some(b=>distance(p,b)<2.04*unit))continue;
-    const el=element($('obstacles'),'bomb');
+    const el=element($('obstacles'),'bomb safe');
     place(el,p);
     bombs.push({...p,el});
   }
+}
+function layout(){
+  bombs=[];
+  placeGoal();
+  spawnBombs();
+}
+function explode(b){
+  b.el.className='boom';
+  for(let i=0;i<10;i++){
+    const spark=document.createElement('i');
+    spark.style.setProperty('--a',(36*i+Math.random()*10)+'deg');
+    spark.style.setProperty('--r',(860+Math.random()*340)+'%');
+    b.el.append(spark);
+  }
+}
+// Время идёт только на игровом поле, включая остановки змейки.
+function tickBombs(seconds){
+  const before=age;
+  age+=seconds;
+  if(bursting&&age>=life+respawn){spawnBombs();return}
+  if(age>=life){
+    if(!bursting){age=life;bursting=true;bombs.forEach(explode)}
+    return;
+  }
+  if(before<safeTime&&age>=safeTime)bombs.forEach(b=>b.el.classList.remove('safe'));
+  if(before<life-1&&age>=life-1)bombs.forEach(b=>b.el.classList.add('warn'));
 }
 function round(){
   $('score').value=count+' / '+deck.length;
   target.hidden=false;
   showCard(target,deck[count]);
-  layout();
+  if(!count||!bombs.length)layout();
+  else placeGoal();
   resume();
 }
 function resume(){
   stop();
   dialog.close();
   state='play';
+  game.classList.remove('frozen');
   frame=requestAnimationFrame(loop);
 }
 // Запоминаем путь головы по расстоянию, независимо от частоты кадров.
@@ -205,18 +236,20 @@ function step(dt){
   if(keys.size){dx*=unit;dy*=unit}
   else if(aim){dx=aim.x-h.x;dy=aim.y-h.y}
   const length=Math.hypot(dx,dy);
-  if(length<.01)return;
-  const k=Math.min(1,dt*unit*3.25/length);
-  h.x=clamp(h.x+dx*k,.46*unit,width-.46*unit);
-  h.y=clamp(h.y+dy*k,.46*unit,height-.46*unit);
-  followTrail();
-  draw();
-  const hit=bombs.find(b=>distance(h,b)<unit*.73);
+  if(length>.01){
+    const k=Math.min(1,dt*unit*3.25/length);
+    h.x=clamp(h.x+dx*k,.55*unit,width-.55*unit);
+    h.y=clamp(h.y+dy*k,.55*unit,height-.55*unit);
+    followTrail();
+  }
+  phase+=dt*(length>.01?5.8:1.8);
+  draw(dt);
+  const hit=!bursting&&age>=safeTime&&bombs.find(b=>distance(h,b)<unit*.79);
   if(hit){
     stop();
     state='hit';
-    hit.el.className='boom';
-    delay=setTimeout(lose,380);
+    explode(hit);
+    delay=setTimeout(lose,690);
   }else if(distance(h,goal)<unit*.96){
     stop();
     target.hidden=true;
@@ -228,14 +261,16 @@ function step(dt){
 }
 function loop(t){
   if(state!=='play')return;
-  const dt=last?Math.min((t-last)/1000,.045):0;
+  const elapsed=last?Math.max(0,(t-last)/1000):0;
   last=t;
-  step(dt);
+  tickBombs(elapsed);
+  step(Math.min(elapsed,.045));
   if(state==='play'&&last===t)frame=requestAnimationFrame(loop);
 }
 function panel(type,title,msg,label,action,alt,alternate,icon){
   stop();
   state=type;
+  game.classList.add('frozen');
   dialog.className=type;
   $('heading').textContent=title;
   $('message').textContent=msg;
@@ -283,12 +318,12 @@ function pause(){
   if(state==='play')panel('paused','Пауза','Собрано '+count+' из '+deck.length,'Продолжить',resume,'В меню',home,'art/head.webp');
 }
 function help(){
-  panel('help','Как играть',custom?.startText||'Веди змейку мышкой, пальцем или стрелками. Собери 10 картинок и назови каждую вслух.\n\nСтенок и хвоста касаться можно. Берегись бомбочек!','Понятно',home);
+  panel('help','Как играть',custom?.startText||'Веди змейку мышкой, пальцем или стрелками. Собери 10 картинок и назови каждую вслух.\n\nСтенки и хвост безопасны. Обходи бомбочки! Через 5 секунд они взорвутся сами и появятся в новых местах.','Понятно',home);
 }
 function steer(e){
   lastInput=e.pointerType;
   const rect=field.getBoundingClientRect();
-  aim=point(clamp(e.clientX-rect.left,.46*unit,width-.46*unit),clamp(e.clientY-rect.top,.46*unit,height-.46*unit));
+  aim=point(clamp(e.clientX-rect.left,.55*unit,width-.55*unit),clamp(e.clientY-rect.top,.55*unit,height-.55*unit));
   place(pointer,aim);
   pointer.hidden=false;
 }
@@ -334,13 +369,14 @@ new ResizeObserver(()=>{
   aim=finger=null;
   pointer.hidden=true;
   for(const p of parts){
-    p.x=clamp(p.x*width/w,.46*unit,width-.46*unit);
-    p.y=clamp(p.y*height/h,.46*unit,height-.46*unit);
+    p.x=clamp(p.x*width/w,.55*unit,width-.55*unit);
+    p.y=clamp(p.y*height/h,.55*unit,height-.55*unit);
   }
   trail=parts.map(p=>point(p.x,p.y));
   followTrail();
   draw();
   if(state==='play'||state==='paused')layout();
+  if(state==='word')bombs=[];
 }).observe(field);
 $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{
