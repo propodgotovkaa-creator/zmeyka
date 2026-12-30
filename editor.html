@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор «Змейки» для Genially</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eeeaff;color:#372667;font:17px/1.4 system-ui,sans-serif}
+main{max-width:1024px;margin:auto;padding:20px}
+form,article{padding:clamp(15px,3vw,32px);background:white;border-radius:24px;margin:18px 0}
+h1,h2{margin:0 0 10px}
+a{color:#5731c5}
+.group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin:16px 0 28px}
+label{font-weight:600}
+input,textarea{display:block;width:100%;border:2px solid #e1dcf2;padding:10px;border-radius:12px;font:inherit;color:#332754}
+textarea{height:100px;margin:12px 0;font-family:monospace}
+button{font:inherit;font-weight:700;color:white;background:#6840cd;padding:12px 20px;border:0;border-radius:18px;cursor:pointer}
+iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Редактор «Змейки»</h1>
+<a href="index.html">Открыть игру на звук «Р»</a>
+<article>
+<h2>Код для Genially</h2>
+<p>Скопируйте код для игры на звук «Р» или настройте свой вариант ниже.</p>
+<textarea id="result" readonly aria-label="Код iframe"></textarea>
+<button id="copy">Скопировать код</button> <span role="status" id="status"></span>
+<h2 style="margin-top:22px">Предпросмотр</h2>
+<iframe id="preview" title="Предпросмотр" allowfullscreen></iframe>
+</article>
+<form id="form">
+<h2>Свой вариант игры</h2>
+<div class="group" id="texts"></div>
+<h2>Картинки для сбора</h2>
+<p>Укажите до 15 прямых HTTPS-ссылок. Для своих картинок нужен интернет. Каждая появится один раз. Без ссылок используются 10 картинок со звуком «Р» в начале слова. В своём варианте игра идёт без остановок на произнесение.</p>
+<div class="group" id="images"></div>
+<button>Создать код для своего варианта</button>
+<button type="button" id="reset">Вернуть игру на «Р»</button>
+</form>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fields={
+ startTitle:['Заголовок','Змейка'],startText:['Задание','Собери все картинки и обойди бомбочки.'],
+ startButton:['Кнопка старта','Играть'],restartButton:['Кнопка повтора','Играть снова'],
+ winTitle:['Заголовок победы','Молодец!'],winText:['Текст победы','Все картинки собраны!'],
+ loseTitle:['Заголовок проигрыша','Попробуй ещё раз!'],loseText:['Текст проигрыша','Змейка задела бомбочку.']
+};
+function input(parent,title,name,value=''){
+ const label=document.createElement('label'),field=document.createElement('input');
+ label.textContent=title;
+ field.name=name;
+ field.value=value;
+ if(name==='images'){
+   field.type='url';field.pattern='https://.+';field.placeholder='https://…';
+ }else{
+   field.required=true;
+   field.maxLength=name.endsWith('Button')?24:name.endsWith('Title')?36:140;
+ }
+ label.append(field);
+ $(parent).append(label);
+}
+for(const [k,[title,value]] of Object.entries(fields))input('texts',title,k,value);
+for(let i=1;i<=15;i++)input('images','Картинка '+i,'images');
+function generate(suffix=''){
+ const source='https://propodgotovkaa-creator.github.io/zmeyka/'+suffix;
+ $('result').value='<iframe title="Змейка" src="'+source+'" style="width:100%;height:100%;border:0" allowfullscreen></iframe>';
+ $('preview').src='index.html'+suffix;
+ $('status').textContent='';
+}
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const data=new FormData(e.target), config=Object.fromEntries(data);
+ config.images=data.getAll('images').filter(Boolean);
+ generate('#edit='+encodeURIComponent(JSON.stringify(config)));
+ window.scrollTo(0,0);
+};
+$('reset').onclick=()=>{generate();window.scrollTo(0,0)};
+$('copy').onclick=async()=>{
+ $('result').select();
+ try{await navigator.clipboard.writeText($('result').value)}
+ catch{if(!document.execCommand('copy')){$('status').textContent='Нажмите Ctrl+C или ⌘C';return}}
+ $('status').textContent='Код скопирован';
+};
+generate();
+</script>
+</body>
+</html>
