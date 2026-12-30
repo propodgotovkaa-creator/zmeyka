@@ -7,7 +7,7 @@ const lists=[
  'сыр топор забор помидор мухомор повар самовар комар шар светофор',
  'груша краб кружка кран дрова труба трава ведро круг зебра'
 ].map((s,i)=>s.split(' ').map((word,n)=>({word,src:'toys/'+(i*10+n)+'.webp'})));
-const icons=[0,11,24,30];
+const icons=[1,11,24,30];
 const layer=document.createElement('canvas'),pen=layer.getContext('2d');
 const modal=document.querySelector('dialog'),board=$('board'),ctx=board.getContext('2d');
 const vectors=[[1,0],[0,1],[-1,0],[0,-1]],arrows=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'];
@@ -107,9 +107,14 @@ function fit(reset=false){
  unit=Math.max(2,Math.round(cell*Math.min(2.2,devicePixelRatio*1.5)));
  layer.width=board.width=unit*cols;layer.height=board.height=unit*rows;
  if(reset||changed){
-  const x=Math.floor(cols*.52),y=Math.floor(rows*.52);
-  body=[{x,y},{x:x-1,y},{x:x-2,y},{x:x-2,y:y+1},{x:x-2,y:y+2},{x:x-3,y:y+2},{x:x-4,y:y+2},{x:x-4,y:y+1},{x:x-4,y}];
-  for(let i=0;i<score;i++)body.push(ahead(body.at(-1),3));
+  // Start with the silhouette of the toy on the title screen.
+  const long=cols>=15;
+  const y=Math.floor(rows/2),x=Math.max(long?10:7,Math.floor(cols*.61));
+  const neck=long?2:1,span=long?4:3,tail=long?4:3;
+  body=[{x,y}];
+  const extend=(d,n)=>{for(let i=0;i<n;i++)body.push(ahead(body.at(-1),d))};
+  extend(2,neck);extend(1,2);extend(2,span);extend(3,4);extend(2,tail);
+  for(let i=0;i<score;i++)body.push(ahead(body.at(-1),i<y-2?3:0));
   dir=0;queue=[];elapsed=0;moveTime=1;hit=null;
   bombs=[];if(score<deck.length){newTarget();newBombs()}
   if(mode==='run')ready()
@@ -143,7 +148,7 @@ function render(){
  pen.clearRect(0,0,w,h);
  pen.save();pen.translate(u/2,u/2);
  paint.trail(pen,points,u,dir,cols,rows);pen.restore();
- c.save();c.shadowBlur=u*.105;c.shadowColor='#58270e88';c.shadowOffsetY=.12*u;c.shadowOffsetX=-u*.046;
+ c.save();c.shadowBlur=u*.145;c.shadowColor='#59270097';c.shadowOffsetY=.17*u;c.shadowOffsetX=-u*.055;
  c.drawImage(layer,-u/2,-u/2);c.restore();
  for(const b of bombs)paint.bomb(c,b.x*u,b.y*u,u,b===hit?5+flash:age);
  c.restore();

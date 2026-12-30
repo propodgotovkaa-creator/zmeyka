@@ -11,15 +11,15 @@ main{display:grid;place-items:center;position:relative;background:linear-gradien
 #menu{width:100%;height:100%;max-width:195vh;display:grid;place-items:center}
 #menu:before,#area{border-radius:calc(var(--rim)*1.25);box-shadow:0 2px 2px #fff1c9,0 -1px 2px #86471a,inset 0 .6vmin 1.5vmin #83401180,inset 0 0 2vmin #9a572835}
 #menu:before{content:"";position:absolute;inset:var(--rim);background:radial-gradient(ellipse,#fff9e897,#ffeecf5e 70%,#bf834629),var(--grain) center/730px 183px}
-.intro{position:relative;text-align:center;font-size:min(7.7vh,5.6vw);width:16em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.22em}
+.intro{position:relative;text-align:center;font-size:min(7.28vh,5.6vw);width:16em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.22em}
 h1,h2{margin:0}
 .heading{position:relative}
 h1{font-size:1.64em;letter-spacing:-.045em;line-height:1.1;color:#704022;text-shadow:0 .022em #f9d69d,0 .05em #452212,0 .09em .08em #68341138}
 .heading:before,.heading:after{content:"";position:absolute;width:1.2em;height:.78em;background:url(toys/sprig.svg) center/contain no-repeat;top:30%;left:-1.46em}
 .heading:after{left:auto;right:-1.46em;transform:scaleX(-1)}
-.hero{height:2.42em;display:flex;align-items:center;justify-content:center;gap:.08em}
-#mascot{filter:drop-shadow(-2px 5px 3px #59290666);width:10.7em;height:auto}
-.hero img{height:2em;transform:rotate(10deg)}
+.hero{height:3.25em;display:flex;align-items:center;justify-content:center;gap:.68em}
+#mascot{filter:drop-shadow(-2px 5px 3px #59290666);width:8.1em;height:auto}
+.hero img{height:2.44em;transform:rotate(-5deg)}
 .hero img,.mode img,#picture{filter:drop-shadow(.025em .075em .04em #57311268)}
 #prompt{margin:.07em 0 .17em;font-size:.59em;text-shadow:0 1px #fff2cc}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:filter .17s,transform .17s}
@@ -105,6 +105,6 @@ mark{background:none;color:#a9341a}
 main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #menu{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .intro{max-width:100%}
-@media(max-aspect-ratio:10/11){.hero{font-size:.7em}.intro{font-size:min(5.4vh,8.92vw)}}
+@media(max-aspect-ratio:10/11){.hero{font-size:.84em}.intro{font-size:min(5.19vh,8.92vw)}}
 @media(max-height:430px) and (orientation:landscape){#menu .tools{right:4vw}.mode{font-size:.46em}}
 @media(max-width:360px){#mode{font-size:11px}}
